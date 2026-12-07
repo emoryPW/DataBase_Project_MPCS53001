@@ -1,0 +1,357 @@
+{
+  "database": "health_synthea_4e56caca",
+  "mysql": "8.4.9",
+  "base_tables": [
+    "alert",
+    "careteammember",
+    "claim",
+    "clinician",
+    "contact",
+    "device",
+    "goal",
+    "importexception",
+    "insurance",
+    "insuranceplan",
+    "metric",
+    "prescription",
+    "procedure",
+    "reading",
+    "review",
+    "treatmentplan",
+    "user",
+    "userhistory",
+    "visit"
+  ],
+  "counts": {
+    "alert": 1,
+    "careteammember": 2,
+    "claim": 1,
+    "clinician": 283,
+    "contact": 1,
+    "device": 2,
+    "follows": 116,
+    "goal": 2,
+    "importexception": 3,
+    "insurance": 2,
+    "insuranceplan": 1,
+    "metric": 2,
+    "prescription": 6466,
+    "procedure": 19246,
+    "reading": 500004,
+    "review": 1,
+    "treatmentplan": 407,
+    "user": 114,
+    "userhistory": 4018,
+    "visit": 7549
+  },
+  "csv": {
+    "providers": {
+      "source": 280,
+      "imported": 280,
+      "excluded": []
+    },
+    "patients": {
+      "source": 112,
+      "imported": 112,
+      "excluded": []
+    },
+    "encounters": {
+      "source": 7548,
+      "imported": 7548,
+      "excluded": []
+    },
+    "conditions": {
+      "source": 4017,
+      "imported": 4017,
+      "excluded": []
+    },
+    "careplans": {
+      "source": 406,
+      "imported": 406,
+      "excluded": []
+    },
+    "medications": {
+      "source": 6468,
+      "imported": 6465,
+      "excluded": [
+        5135,
+        5136,
+        5137
+      ]
+    },
+    "procedures": {
+      "source": 19245,
+      "imported": 19245,
+      "excluded": []
+    }
+  },
+  "foreign_keys": {
+    "alert.alert_ibfk_1 -> reading": 0,
+    "alert.alert_ibfk_2 -> goal": 0,
+    "careteammember.careteammember_ibfk_1 -> user": 0,
+    "careteammember.careteammember_ibfk_2 -> clinician": 0,
+    "claim.claim_ibfk_1 -> prescription": 0,
+    "claim.claim_ibfk_2 -> insurance": 0,
+    "claim.claim_ibfk_3 -> clinician": 0,
+    "contact.contact_ibfk_1 -> user": 0,
+    "contact.contact_ibfk_2 -> clinician": 0,
+    "contact.contact_ibfk_3 -> alert": 0,
+    "device.device_ibfk_1 -> user": 0,
+    "goal.goal_ibfk_1 -> metric": 0,
+    "goal.goal_ibfk_2 -> user": 0,
+    "goal.goal_ibfk_3 -> clinician": 0,
+    "insurance.insurance_ibfk_1 -> user": 0,
+    "insurance.insurance_ibfk_2 -> insuranceplan": 0,
+    "prescription.prescription_ibfk_1 -> visit": 0,
+    "prescription.prescription_ibfk_2 -> user": 0,
+    "prescription.prescription_ibfk_3 -> treatmentplan": 0,
+    "prescription.prescription_ibfk_4 -> clinician": 0,
+    "prescription.prescription_ibfk_5 -> clinician": 0,
+    "prescription.prescription_ibfk_6 -> alert": 0,
+    "procedure.procedure_ibfk_1 -> user": 0,
+    "procedure.procedure_ibfk_2 -> treatmentplan": 0,
+    "procedure.procedure_ibfk_3 -> visit": 0,
+    "procedure.procedure_ibfk_4 -> clinician": 0,
+    "reading.reading_ibfk_1 -> device": 0,
+    "reading.reading_ibfk_2 -> metric": 0,
+    "review.review_ibfk_1 -> user": 0,
+    "review.review_ibfk_2 -> clinician": 0,
+    "review.review_ibfk_3 -> contact": 0,
+    "treatmentplan.treatmentplan_ibfk_1 -> visit": 0,
+    "treatmentplan.treatmentplan_ibfk_2 -> user": 0,
+    "treatmentplan.treatmentplan_ibfk_3 -> clinician": 0,
+    "treatmentplan.treatmentplan_ibfk_4 -> metric": 0,
+    "user.user_ibfk_1 -> clinician": 0,
+    "userhistory.userhistory_ibfk_1 -> visit": 0,
+    "userhistory.userhistory_ibfk_2 -> user": 0,
+    "visit.visit_ibfk_1 -> user": 0,
+    "visit.visit_ibfk_2 -> clinician": 0
+  },
+  "queries": [
+    {
+      "query": "-- Q1: Synthea cohort and its encounter-date range",
+      "columns": [
+        "patients",
+        "visits",
+        "first_visit",
+        "last_visit"
+      ],
+      "rows": [
+        [
+          112,
+          7548,
+          "1943-03-27 17:50:39",
+          "2026-11-23 16:00:05"
+        ]
+      ]
+    },
+    {
+      "query": "-- Q2: Most frequent Synthea medication descriptions",
+      "columns": [
+        "DrugName",
+        "prescriptions",
+        "patients"
+      ],
+      "rows": [
+        [
+          "1 ML Epoetin Alfa 4000 UNT/ML Injection [Epogen]",
+          1823,
+          5
+        ],
+        [
+          "lisinopril 10 MG Oral Tablet",
+          480,
+          24
+        ],
+        [
+          "amLODIPine 2.5 MG Oral Tablet",
+          434,
+          22
+        ],
+        [
+          "insulin isophane  human 70 UNT/ML / insulin  regular  human 30 UNT/ML Injectable Suspension [Humulin]",
+          406,
+          9
+        ],
+        [
+          "Cisplatin 50 MG Injection",
+          351,
+          3
+        ],
+        [
+          "PACLitaxel 100 MG Injection",
+          351,
+          3
+        ],
+        [
+          "sodium fluoride 0.0272 MG/MG Oral Gel",
+          322,
+          97
+        ],
+        [
+          "Hydrochlorothiazide 25 MG Oral Tablet",
+          316,
+          18
+        ],
+        [
+          "Acetaminophen 325 MG Oral Tablet [Tylenol]",
+          175,
+          9
+        ],
+        [
+          "Simvastatin 10 MG Oral Tablet",
+          110,
+          13
+        ]
+      ]
+    },
+    {
+      "query": "-- Q3: Visits with conditions, prescriptions and procedures, without multiplying detail rows",
+      "columns": [
+        "encounter",
+        "patient",
+        "StartsAt",
+        "conditions",
+        "prescriptions",
+        "procedures"
+      ],
+      "rows": [
+        [
+          "9bcae05d-d7d3-9414-a309-be4c04d3cc97",
+          "9bcae05d-d7d3-9414-01d5-2f83c6d45e82",
+          "2020-09-08 05:39:14",
+          0,
+          0,
+          124
+        ],
+        [
+          "613d7185-fc67-ac6d-4160-cf16e72b5e49",
+          "613d7185-fc67-ac6d-e1d7-f86cc90f82ab",
+          "2024-10-10 14:00:46",
+          0,
+          0,
+          120
+        ],
+        [
+          "2a34b2b5-0c16-a155-f45c-bffc7e0cb5be",
+          "2a34b2b5-0c16-a155-42db-ed61788719e7",
+          "2023-01-10 23:12:43",
+          0,
+          0,
+          96
+        ],
+        [
+          "9bcae05d-d7d3-9414-df4c-5f066c538d8f",
+          "9bcae05d-d7d3-9414-01d5-2f83c6d45e82",
+          "2018-03-25 07:09:34",
+          0,
+          0,
+          83
+        ],
+        [
+          "2561f862-3e2e-bbce-3bce-32a5ad456327",
+          "2561f862-3e2e-bbce-98ea-ec0f70a39ed3",
+          "2024-01-25 07:00:41",
+          0,
+          0,
+          77
+        ],
+        [
+          "03aa8b43-e563-2b30-4f28-8fc9529e1a82",
+          "03aa8b43-e563-2b30-550b-1a5f43b30b9c",
+          "2026-10-25 04:00:48",
+          1,
+          0,
+          52
+        ],
+        [
+          "0d9e9fc8-2c6f-266e-e442-f8dc562c14f4",
+          "0d9e9fc8-2c6f-266e-c0cd-b85aebeca9c5",
+          "1996-04-24 11:50:39",
+          0,
+          44,
+          49
+        ],
+        [
+          "9bcae05d-d7d3-9414-5093-594ff5060fd0",
+          "9bcae05d-d7d3-9414-01d5-2f83c6d45e82",
+          "2019-10-08 05:05:54",
+          0,
+          0,
+          49
+        ],
+        [
+          "0d9e9fc8-2c6f-266e-8230-8acd917cbda8",
+          "0d9e9fc8-2c6f-266e-c0cd-b85aebeca9c5",
+          "1995-05-11 11:24:39",
+          0,
+          0,
+          46
+        ],
+        [
+          "97983629-5546-c21b-6abd-ebb8a9ffe88e",
+          "97983629-5546-c21b-9e5a-3b72e7ea4ce3",
+          "2020-02-26 22:43:14",
+          0,
+          0,
+          43
+        ]
+      ]
+    },
+    {
+      "query": "-- Q4: Step 1 goal-range counts. Only readings covered by a goal at their timestamp.",
+      "columns": [
+        "MetricCode",
+        "in_range",
+        "out_of_range"
+      ],
+      "rows": [
+        [
+          "pulse",
+          "1",
+          "2"
+        ]
+      ]
+    },
+    {
+      "query": "-- Q5: Step 1 care-panel follow-up. Demo cohort, as of 2026-01-10 UTC.",
+      "columns": [
+        "SourceSubject",
+        "primary_clinician"
+      ],
+      "rows": [
+        [
+          "u02",
+          "Demo Primary"
+        ]
+      ]
+    },
+    {
+      "query": "-- Q6: Step 1 treatment, clinician and billing history for demo alert 1",
+      "columns": [
+        "AlertID",
+        "plan",
+        "DrugName",
+        "prescriber",
+        "coordinator",
+        "BilledAmount",
+        "claim_status",
+        "ProviderName",
+        "PlanName"
+      ],
+      "rows": [
+        [
+          1,
+          "Demo plan",
+          "Fictional item",
+          "Demo Specialist",
+          "Demo Coordinator",
+          "45.00",
+          "submitted",
+          "Sample insurer",
+          "Shared demo plan"
+        ]
+      ]
+    }
+  ]
+}

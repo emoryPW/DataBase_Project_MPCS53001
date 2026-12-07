@@ -1,0 +1,31 @@
+PASS two patients share one insurance plan
+PASS primary and two additional care-team members
+PASS new reading at next timestamp
+PASS duplicate reading
+PASS wrong device owner
+PASS history must have a patient
+PASS goal references metric dictionary
+PASS assigned clinician exists
+PASS prescription requires existing plan
+PASS procedure belongs to patient's plan
+PASS claim references patient's enrollment
+PASS claim falls within policy
+PASS coverage edit preserves claim
+PASS primary clinician role
+PASS review clinician role
+PASS billing coordinator role
+PASS review after contact
+PASS editing contact preserves review
+PASS alert matches patient
+PASS in-range value cannot raise alert
+PASS reading used by alert is stable
+PASS goal used by alert is stable
+PASS nonnegative bill
+PASS overlapping goal periods
+PASS touching goal periods allowed
+PASS last insured date is inclusive
+PASS following insured day is available
+PASS immutable device owner
+PASS duplicate review of same contact
+
+PASS fresh restore: table counts, 7 source reports, 40 foreign keys, 6 query outputs matched.

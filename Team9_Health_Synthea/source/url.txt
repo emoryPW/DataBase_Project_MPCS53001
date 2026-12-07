@@ -1,0 +1,1 @@
+https://raw.githubusercontent.com/synthetichealth/synthea-sample-data/88f0535658d12b64c49ae52c9831b1104c0f48bd/downloads/latest/synthea_sample_data_csv_latest.zip
