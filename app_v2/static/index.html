@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CareTrack</title>
+<link rel="preload" href="/static/fonts/AtkinsonHyperlegibleNext-Variable.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <div class="top-row">
+      <h1>CareTrack</h1>
+      <div class="live">
+        <p id="live-line">Live data: connecting…</p>
+        <button type="button" id="test-conn" class="btn-quiet" aria-expanded="false" aria-controls="conn-panel">Test connection</button>
+      </div>
+    </div>
+    <p class="lead">Explore patient care, follow an alert through billing, or record a device reading.</p>
+    <section id="conn-panel" class="conn-panel" aria-label="Connection test" aria-live="polite" hidden></section>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="global-error" class="error-box" role="alert" hidden>
+    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10 5.5v6M10 14v.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <div class="error-body">
+      <p class="error-title"><strong>Error:</strong> <span id="global-error-title"></span></p>
+      <ul id="global-error-hints"></ul>
+      <button type="button" id="retry" class="btn">Try again</button>
+    </div>
+  </div>
+
+  <nav class="tabs-nav" aria-label="Views">
+    <div role="tablist" aria-label="Views" class="tabs">
+      <button type="button" role="tab" id="tab-explore" aria-selected="true" aria-controls="view-explore" tabindex="0">Explore data</button>
+      <button type="button" role="tab" id="tab-add" aria-selected="false" aria-controls="view-add" tabindex="-1">Add a reading</button>
+    </div>
+  </nav>
+
+  <main id="main" tabindex="-1">
+    <section id="view-explore" role="tabpanel" aria-labelledby="tab-explore" class="explore">
+      <nav class="qlist" aria-label="Questions">
+        <h2 class="qlist-title">Questions</h2>
+        <ol id="question-list"></ol>
+      </nav>
+      <section id="answer-panel" class="answer-panel" aria-labelledby="q-title">
+        <p class="qline"><span id="q-number" class="qnum"></span> <span id="q-source" class="badge"></span></p>
+        <h2 id="q-title" tabindex="-1">Loading questions…</h2>
+        <p id="q-what" class="what"></p>
+        <form id="q-form" novalidate>
+          <div id="q-inputs" class="q-inputs"></div>
+          <button type="submit" id="run" class="btn btn-primary">Run query</button>
+        </form>
+        <p id="q-note" class="note"></p>
+        <div id="result" aria-busy="false"></div>
+      </section>
+    </section>
+
+    <section id="view-add" role="tabpanel" aria-labelledby="tab-add" class="add" hidden>
+      <div class="add-head">
+        <h2>Add a reading</h2>
+        <p id="add-target" class="target">Readings are saved to <strong id="add-db">…</strong> on <span id="add-host">…</span>.</p>
+      </div>
+      <div class="add-grid">
+        <div class="add-form">
+          <div class="demo-row">
+            <button type="button" id="fill-demo" class="btn">Fill in the demo example</button>
+            <button type="button" id="fill-dup" class="btn">Fill in a duplicate example</button>
+          </div>
+          <p id="fill-note" class="note" aria-live="polite"></p>
+          <form id="reading-form" novalidate>
+            <div class="field">
+              <label for="f-device">Device</label>
+              <select id="f-device" aria-describedby="f-device-help f-device-error"></select>
+              <p id="f-device-help" class="help"></p>
+              <p id="f-device-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="f-metric">Metric</label>
+              <select id="f-metric" aria-describedby="f-metric-error"></select>
+              <p id="f-metric-error" class="field-error" hidden></p>
+            </div>
+            <div class="field">
+              <label for="f-value" id="f-value-label">Value</label>
+              <input id="f-value" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" placeholder="120" aria-describedby="f-value-help f-value-error">
+              <p id="f-value-help" class="help">A plain number such as 120 or 72.5.</p>
+              <p id="f-value-error" class="field-error" hidden></p>
+            </div>
+            <div class="field-pair">
+              <div class="field">
+                <label for="f-date">Observation date (UTC)</label>
+                <input id="f-date" type="text" autocomplete="off" spellcheck="false" placeholder="2026-01-05" aria-describedby="f-date-help f-date-error f-observed-error">
+                <p id="f-date-help" class="help">YYYY-MM-DD</p>
+                <p id="f-date-error" class="field-error" hidden></p>
+              </div>
+              <div class="field">
+                <label for="f-time">Observation time (UTC)</label>
+                <input id="f-time" type="text" autocomplete="off" spellcheck="false" placeholder="08:30" aria-describedby="f-time-help f-time-error f-observed-error">
+                <p id="f-time-help" class="help">24-hour HH:MM</p>
+                <p id="f-time-error" class="field-error" hidden></p>
+              </div>
+            </div>
+            <p id="f-observed-error" class="field-error" hidden></p>
+            <div class="save-row">
+              <button type="submit" id="save" class="btn btn-primary">Save reading</button>
+              <p id="will-store" class="will-store" aria-live="polite"></p>
+            </div>
+          </form>
+          <div id="save-result" aria-live="polite"></div>
+        </div>
+        <section class="checks" aria-labelledby="checks-title">
+          <h3 id="checks-title">Goal check</h3>
+          <div id="gauge"></div>
+          <div id="check-messages" aria-live="polite"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p>MPCS 53001, Team 9. Queries by the full team; app by Philip.</p>
+  </footer>
+</div>
+
+<div id="tooltip" role="tooltip" hidden></div>
+<p id="sr-status" class="sr-only" aria-live="polite"></p>
+</body>
+</html>
