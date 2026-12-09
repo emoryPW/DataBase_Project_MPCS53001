@@ -8,7 +8,8 @@ BEGIN
   DECLARE conflicting_id BIGINT UNSIGNED DEFAULT NULL;
   SELECT UserID INTO owner_lock FROM `User` WHERE UserID = NEW.UserID FOR UPDATE;
   SELECT InsuranceID INTO conflicting_id FROM Insurance
-  WHERE UserID = NEW.UserID AND PlanID = NEW.PlanID
+  WHERE UserID = NEW.UserID
+    AND ProviderName = NEW.ProviderName AND PlanName = NEW.PlanName
     AND (NEW.EndDate IS NULL OR StartDate <= NEW.EndDate)
     AND (EndDate IS NULL OR NEW.StartDate <= EndDate)
   LIMIT 1 FOR SHARE;
@@ -24,7 +25,8 @@ BEGIN
   DECLARE conflicting_id BIGINT UNSIGNED DEFAULT NULL;
   SELECT UserID INTO owner_lock FROM `User` WHERE UserID = NEW.UserID FOR UPDATE;
   SELECT InsuranceID INTO conflicting_id FROM Insurance
-  WHERE UserID = NEW.UserID AND PlanID = NEW.PlanID
+  WHERE UserID = NEW.UserID
+    AND ProviderName = NEW.ProviderName AND PlanName = NEW.PlanName
     AND (NEW.EndDate IS NULL OR StartDate <= NEW.EndDate)
     AND (EndDate IS NULL OR NEW.StartDate <= EndDate)
     AND InsuranceID <> OLD.InsuranceID

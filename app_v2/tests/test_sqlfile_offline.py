@@ -71,7 +71,7 @@ class RealFile(unittest.TestCase):
         self.assertIn("WHERE a.AlertID = %(alert_id)s\nORDER BY p.PrescriptionID, cl.ClaimID", q6.sql)
         self.assertEqual(q6.defaults, {"alert_id": "1"})
         self.assertEqual(q5.defaults, {"cutoff_date": date(2026, 1, 10), "window_days": 30})
-        self.assertEqual(q6.sql.count("LEFT JOIN"), 7)
+        self.assertEqual(q6.sql.count("LEFT JOIN"), 6)
 
     def test_sql_equals_display_sql_for_every_query(self):
         for qid, q in real_catalog().items():

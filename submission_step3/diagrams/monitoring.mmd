@@ -1,0 +1,11 @@
+erDiagram
+    User ||--o{ Device : owns
+    Device ||--o{ Reading : records
+    Metric ||--o{ Reading : identifies
+    User ||--o{ Goal : has
+    Clinician ||--o{ Goal : sets
+    Metric ||--o{ Goal : measures
+    Reading ||--o| Alert : triggers
+    Goal ||--o{ Alert : evaluates
+    User ||--o{ Alert : concerns
+    User ||--o{ UserHistory : has

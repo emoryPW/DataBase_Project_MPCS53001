@@ -32,7 +32,8 @@ def scalar(label, sql, expected):
     print("PASS", label)
 
 scalar("two patients share one insurance plan",
-       "SELECT COUNT(DISTINCT UserID) FROM Insurance WHERE PlanID=1", "2")
+       "SELECT COUNT(DISTINCT UserID) FROM Insurance "
+       "WHERE ProviderName='Sample insurer' AND PlanName='Shared demo plan'", "2")
 scalar("primary and two additional care-team members",
        "SELECT COUNT(*) FROM Follows WHERE UserID=1", "3")
 reading = "INSERT INTO Reading(DeviceID,UserID,MetricCode,ObservedAt,Value,TimeBasis) VALUES "
@@ -60,8 +61,8 @@ check("nonnegative bill", "UPDATE Claim SET BilledAmount=-1 WHERE ClaimID=1", 38
 goal = "INSERT INTO Goal(UserID,ClinicianID,AuthorRole,MetricCode,LowerBound,UpperBound,StartsAt,EndsAt) VALUES "
 check("overlapping goal periods", goal + "(1,1,'primary','pulse',50,100,'2026-01-31',NULL)", 1644)
 check("touching goal periods allowed", goal + "(1,1,'primary','pulse',50,100,'2026-02-01',NULL)")
-insurance = "INSERT INTO Insurance(UserID,PlanID,MemberNumber,StartDate,EndDate) VALUES "
-check("last insured date is inclusive", insurance + "(1,1,'A-001','2026-12-31',NULL)", 1644)
-check("following insured day is available", insurance + "(1,1,'A-001','2027-01-01',NULL)")
+insurance = "INSERT INTO Insurance(UserID,ProviderName,PlanName,MemberNumber,StartDate,EndDate) VALUES "
+check("last insured date is inclusive", insurance + "(1,'Sample insurer','Shared demo plan','A-001','2026-12-31',NULL)", 1644)
+check("following insured day is available", insurance + "(1,'Sample insurer','Shared demo plan','A-001','2027-01-01',NULL)")
 check("immutable device owner", "UPDATE Device SET UserID=2 WHERE DeviceID=1", 1644)
 check("duplicate review of same contact", "INSERT INTO Review(UserID,ClinicianID,ContactID,ReviewedAt,Summary) VALUES(1,1,1,'2026-02-01','demo')", 1062)

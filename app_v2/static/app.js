@@ -156,8 +156,6 @@
     }
     state.connection = conn;
     $('live-line').textContent = `Live data: ${conn.database} on ${conn.host}:${conn.port}`;
-    $('add-db').textContent = conn.database;
-    $('add-host').textContent = `${conn.host}:${conn.port}`;
   }
 
   function showGlobalError(error, retry) {
@@ -255,10 +253,6 @@
       if (b.dataset.qid === qid) b.setAttribute('aria-current', 'true');
       else b.removeAttribute('aria-current');
     }
-    $('q-number').textContent = `Question ${q.number}`;
-    const badge = $('q-source');
-    badge.textContent = q.source_label;
-    badge.className = `badge badge-${q.source}`;
     $('q-title').textContent = q.title;
     $('q-what').textContent = q.what_it_shows;
     renderInputs(q);
@@ -434,7 +428,7 @@
         for (const input of q.inputs) setParamError(input.name, '');
         renderResult();
       }
-      announce(`Question ${q.number}: ${r.data.answer ? sentenceText(r.data.answer) : r.data.empty_message || r.data.receipt}`);
+      announce(`Query ${q.number}: ${r.data.answer ? sentenceText(r.data.answer) : r.data.empty_message || r.data.receipt}`);
     } else if (r.status === 422) {
       for (const [name, message] of Object.entries(r.data.error.fields || {})) setParamError(name, message);
       announce(r.data.error.title);
@@ -481,10 +475,7 @@
     resizeObserver.disconnect();
     clear(box);
     const result = state.results[state.qid];
-    if (!result) {
-      box.append(h('p', { class: 'placeholder' }, 'Pick a question, then click Run query.'));
-      return;
-    }
+    if (!result) return;
     const data = result.data;
     const q = question(state.qid);
     if (result.stale) {
@@ -820,7 +811,7 @@
     state.lastCheck = null;
     state.messagesKey = '';
     $('will-store').textContent = 'Could not check just now. Edit a field or click Try again.';
-    clear($('check-messages'));
+    if ($('check-messages')) clear($('check-messages'));
     showGauge(null);
   }
 
@@ -846,6 +837,7 @@
     if (key === state.messagesKey) return;
     state.messagesKey = key;
     const box = $('check-messages');
+    if (!box) return;
     clear(box);
     for (const m of messages) {
       const warn = m.level === 'warning';
@@ -857,6 +849,7 @@
   function showGauge(spec) {
     gaugeSpec = spec;
     const box = $('gauge');
+    if (!box) return;
     clear(box);
     box.classList.remove('strip');
     if (!spec) {
@@ -890,7 +883,7 @@
     box.append(svg);
   }
 
-  new ResizeObserver(() => {
+  if ($('gauge')) new ResizeObserver(() => {
     const svg = $('gauge').querySelector('svg');
     if (!gaugeSpec || !svg) return;
     const wanted = $('gauge').clientWidth - 24 >= 440 ? gaugeSpec.wide.width : gaugeSpec.narrow.width;
@@ -929,7 +922,7 @@
     if (data.stored_row) box.append(renderStoredRow(data.stored_row));
     const after = h('div', { class: 'after-save' });
     if (withTrace) after.append(drawTrace());
-    const see = h('button', { type: 'button', class: 'btn', id: 'see-q4' }, 'See it in question 4');
+    const see = h('button', { type: 'button', class: 'btn', id: 'see-q4' }, 'See it in query 2');
     see.addEventListener('click', seeInQ4);
     after.append(see);
     box.append(after);
@@ -937,8 +930,8 @@
 
   async function seeInQ4() {
     showView('explore', false);
-    selectQuestion('Q4', false);
-    await runQuery('Q4');
+    selectQuestion('Q2', false);
+    await runQuery('Q2');
     $('q-title').focus();
   }
 

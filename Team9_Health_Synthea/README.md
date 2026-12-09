@@ -50,7 +50,6 @@ medications.csv 的数据行 5135–5137 均于 2021-11-07 开始，源结束日
 | goal | 2 |
 | importexception | 3 |
 | insurance | 2 |
-| insuranceplan | 1 |
 | metric | 2 |
 | prescription | 6,466 |
 | procedure | 19,246 |
@@ -61,7 +60,7 @@ medications.csv 的数据行 5135–5137 均于 2021-11-07 开始，源结束日
 | userhistory | 4,018 |
 | visit | 7,549 |
 
-40 个外键逐个按所有组成列执行反连接，孤立记录合计 0。verify.py 的 29 项回归检查全部通过。六条试跑查询的 SQL 在 06_queries.sql，每条的结果及列名在 audit.json。前三条查询 Synthea 队列，后三条复核 Step 1 的目标区间、随访缺口、预警到账单路径。后三条的返回记录来自演示队列。
+39 个外键逐个按所有组成列执行反连接，孤立记录合计 0。verify.py 的 29 项回归检查全部通过。六条试跑查询的 SQL 在 06_queries.sql，每条的结果及列名在 audit.json。前三条查询 Synthea 队列，后三条复核 Step 1 的目标区间、随访缺口、预警到账单路径。后三条的返回记录来自演示队列。
 
 ## 与提交稿的对应
 
@@ -70,12 +69,12 @@ medications.csv 的数据行 5135–5137 均于 2021-11-07 开始，源结束日
 | ER 图的基数和可读性 | 下方按业务流程画图，一条线表示一个外键关系。双竖线端表示必须有一个，圆圈端允许零个，分叉端允许多个。 |
 | 设备多次读同一指标 | Reading 用 (DeviceID, MetricCode, ObservedAt) 去重。精度为微秒，同一时刻可有不同指标。 |
 | Goal 的指标引用 | Metric.MetricCode 是主键，Reading、Goal 和 TreatmentPlan 均引用它。 |
-| 用户共享保险计划 | InsurancePlan 定义计划，Insurance 记录每个人的参保期，同一计划能覆盖多人。 |
+| 用户共享保险计划 | Insurance 同时保存保险公司、计划名和参保期。同一对保险公司和计划名可以出现在多位患者的参保记录上。 |
 | UserHistory 缺少用户 | 每条历史记录必须引用一位 User。 |
 | TreatmentPlan 的指派与内容 | AssignedByClinicianID 指向指派人。Prescription、Procedure 关联计划时，由复合外键校验患者一致性。 |
 | Claim 的保险关系 | Claim.InsuranceID 指向具体参保记录，复合外键保证投保人与处方患者一致。触发器检查账单日期。 |
 
-16 张原稿关系中的 Follows 以视图提供。User 保存一位必填的主治医生及起始日期，CareTeamMember 保存其他团队成员。增加 Metric 和 InsurancePlan 后共 18 张实体及关联表、1 张导入异常表、1 个视图。少量重复的用户、指标和角色字段参与复合外键，让数据库可直接拒绝跨患者、跨指标和角色不符的引用。
+16 张原稿关系中的 Follows 以视图提供。User 保存一位必填的主治医生及起始日期，CareTeamMember 保存其他团队成员。增加 Metric 后共 17 张实体及关联表、1 张导入异常表、1 个视图。少量重复的用户、指标和角色字段参与复合外键，让数据库可直接拒绝跨患者、跨指标和角色不符的引用。
 
 ### 监测与预警
 
@@ -124,7 +123,6 @@ erDiagram
     Clinician ||--o{ Prescription : coordinates
     Alert o|--o{ Prescription : prompts
     User ||--o{ Insurance : enrolls
-    InsurancePlan ||--o{ Insurance : covers
     Insurance ||--o{ Claim : pays
     Prescription ||--o{ Claim : incurs
     Clinician ||--o{ Claim : coordinates

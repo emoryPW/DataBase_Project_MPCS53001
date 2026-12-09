@@ -387,46 +387,42 @@ def insert_history(cursor, users, visits, allergies, immunizations):
         count += 1
     return count
 
-def insert_plans(cursor, payers):
-    add_plan = ("INSERT INTO InsurancePlan "
-                "(ProviderName, PlanName) "
-                "VALUES (%s, %s)")
-    plan_ids = {}
+# One Insurance row holds the insurer, the plan name, and the enrollment
+def insert_enrollments(cursor, users, transitions, payers):
+    plans = {}
     for row in payers:
-        provider_name = row["NAME"][:120]
-        plan_name = row["OWNERSHIP"][:120] or "Standard"
-        cursor.execute(add_plan, (provider_name, plan_name))
-        plan_ids[row["Id"]] = {
-            "plan_id": cursor.lastrowid,
-            "name": provider_name,
+        plans[row["Id"]] = {
+            "provider_name": row["NAME"][:120],
+            "plan_name": row["OWNERSHIP"][:120] or "Standard",
         }
-    return plan_ids
 
-def insert_enrollments(cursor, users, transitions, plan_ids):
     grouped = {}
     for row in transitions:
         user = users.get(row["PATIENT"])
-        plan = plan_ids.get(row["PAYER"])
+        plan = plans.get(row["PAYER"])
         if user is None or plan is None:
             continue
         start = parse_date(row["START_DATE"])
         end = parse_date(row["END_DATE"])
         if start is None:
             continue
-        grouped.setdefault((user["user_id"], plan["plan_id"]), []).append((start, end))
+        key = (user["user_id"], plan["provider_name"], plan["plan_name"])
+        grouped.setdefault(key, []).append((start, end))
 
     add_enrollment = ("INSERT INTO Insurance "
-                      "(UserID, PlanID, MemberNumber, StartDate, EndDate) "
-                      "VALUES (%s, %s, %s, %s, %s)")
+                      "(UserID, ProviderName, PlanName, MemberNumber, StartDate, EndDate) "
+                      "VALUES (%s, %s, %s, %s, %s, %s)")
     enrollments = []
-    for (user_id, plan_id), periods in sorted(grouped.items()):
+    for (user_id, provider_name, plan_name), periods in sorted(grouped.items()):
         for start, end in merge_periods(periods):
             member_number = "SYN-%d-%d" % (user_id, start.year)
-            cursor.execute(add_enrollment, (user_id, plan_id, member_number, start, end))
+            cursor.execute(add_enrollment, (
+                user_id, provider_name, plan_name, member_number, start, end
+            ))
             enrollments.append({
                 "insurance_id": cursor.lastrowid,
                 "user_id": user_id,
-                "plan_name": next(item["name"] for item in plan_ids.values() if item["plan_id"] == plan_id),
+                "plan_name": provider_name,
                 "start": start,
                 "end": end,
             })
@@ -721,8 +717,7 @@ try:
             goals = insert_goals(cursor, users, stored_readings)
             alerts = insert_alerts(cursor, stored_readings, goals)
             history_count = insert_history(cursor, users, visits, allergies, immunizations)
-            plan_ids = insert_plans(cursor, payers)
-            enrollments = insert_enrollments(cursor, users, transitions, plan_ids)
+            enrollments = insert_enrollments(cursor, users, transitions, payers)
             apply_prescription_updates(cursor, prescription_updates, coordinator_id)
             claim_count = insert_claims(cursor, prescription_updates, enrollments, coordinator_id)
             contacts = insert_contacts(cursor, users, alerts)
@@ -734,7 +729,6 @@ try:
             print("Goals:", len(goals))
             print("Alerts:", len(alerts))
             print("History rows:", history_count)
-            print("Insurance plans:", len(plan_ids))
             print("Enrollments:", len(enrollments))
             print("Prescriptions updated:", len(prescription_updates))
             print("Claims:", claim_count)

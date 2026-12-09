@@ -1,0 +1,21 @@
+erDiagram
+    User ||--o{ TreatmentPlan : receives
+    Clinician ||--o{ TreatmentPlan : assigns
+    Visit |o--o{ TreatmentPlan : during
+    Metric |o--o{ TreatmentPlan : targets
+    User ||--o{ Prescription : receives
+    Clinician ||--o{ Prescription : prescribes
+    Clinician |o--o{ Prescription : coordinates
+    TreatmentPlan |o--o{ Prescription : includes
+    Visit |o--o{ Prescription : during
+    Alert |o--o{ Prescription : prompts
+    User ||--o{ Procedure : receives
+    Clinician ||--o{ Procedure : performs
+    TreatmentPlan |o--o{ Procedure : includes
+    Visit |o--o{ Procedure : during
+    User ||--o{ Insurance : enrolls
+    InsurancePlan ||--o{ Insurance : defines
+    Prescription ||--o{ Claim : bills
+    Insurance ||--o{ Claim : covers
+    User ||--o{ Claim : incurs
+    Clinician ||--o{ Claim : coordinates

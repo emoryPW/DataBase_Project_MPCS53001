@@ -359,7 +359,7 @@ pre { margin: 8px 0 0; padding: 16px; background: var(--panel); border-radius: 4
 
 @media (min-width: 900px) {
   .explore { grid-template-columns: minmax(250px, 320px) minmax(0, 1fr); gap: 48px; align-items: start; }
-  .add-grid { grid-template-columns: minmax(0, 26rem) minmax(0, 1fr); gap: 56px; align-items: start; }
+  .add-grid { grid-template-columns: minmax(0, 32rem); }
 }
 @media (min-width: 480px) {
   .field-pair { grid-template-columns: 1fr 1fr; }

@@ -71,14 +71,10 @@ INSERT INTO `Procedure` (UserID, TreatmentPlanID, ClinicianID, VisitID, Name, Pe
 VALUES
 (1, 1, 2, 1, 'Demo assessment', '2026-01-03 09:10');
 
-INSERT INTO InsurancePlan (PlanID, ProviderName, PlanName)
+INSERT INTO Insurance (InsuranceID, UserID, ProviderName, PlanName, MemberNumber, StartDate, EndDate)
 VALUES
-(1, 'Sample insurer', 'Shared demo plan');
-
-INSERT INTO Insurance (InsuranceID, UserID, PlanID, MemberNumber, StartDate, EndDate)
-VALUES
-(1, 1, 1, 'A-001', '2026-01-01', '2026-12-31'),
-(2, 2, 1, 'B-002', '2026-01-01', NULL);
+(1, 1, 'Sample insurer', 'Shared demo plan', 'A-001', '2026-01-01', '2026-12-31'),
+(2, 2, 'Sample insurer', 'Shared demo plan', 'B-002', '2026-01-01', NULL);
 
 INSERT INTO Claim (PrescriptionID, InsuranceID, UserID, CoordinatorID, BilledAt, BilledAmount, Status)
 VALUES

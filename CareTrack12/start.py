@@ -18,17 +18,19 @@ def controls(fields):
 
 
 def question_list():
-    return [dict(number=i-6, qid=f"Q{i}", title=title, short_title=title,
-                 inputs=controls(fields), source="clinical", source_label=f"Team SQL · Q{i}",
-                 scope="Up to 20 matching rows.", what_it_shows="")
-            for i, (title, fields, _) in enumerate(QUERIES, 7)]
+    reads = {2, 7, 9, 10, 11}
+    return [dict(number=i, qid=f"Q{i}", title=title, short_title=title,
+                 inputs=controls(fields), source="clinical", source_label="",
+                 scope="Up to 20 matching rows.", what_it_shows="",
+                 depends_on_readings=i in reads)
+            for i, (title, fields, _) in enumerate(QUERIES, 1)]
 
 
 def query_result(params, select):
     qid = params.get("qid", "")
-    if not re.fullmatch(r"Q(?:[7-9]|1[0-8])", qid):
-        raise ValueError("Choose a clinical query from Q7 through Q18.")
-    _, fields, build = QUERIES[int(qid[1:]) - 7]
+    if not re.fullmatch(r"Q(?:[1-9]|1[0-2])", qid):
+        raise ValueError("Choose a query from Q1 through Q12.")
+    _, fields, build = QUERIES[int(qid[1:]) - 1]
     args = []
     for field in controls(fields):
         label = field["label"]
@@ -61,27 +63,17 @@ def extend_script(script):
     script = re.sub(r"  function renderInputs\(q\) \{.*?(?=  function setParamError)", 
                     lambda _: (HERE / "fields.js").read_text().replace("renderClinicalFields", "renderInputs") + "\n", script, flags=re.S)
     edits = {
-        "state.questions = questions.data.questions;":
-            "state.questions = questions.data.questions;\n    document.querySelector('.lead').textContent = 'Explore twelve clinical questions and add device readings to the live database.';",
         "state.qid = qid;": "if (state.qid !== qid) state.results = {};\n    state.qid = qid;",
         "function currentParams(qid) {": "function currentParams(qid) {\n    if (question(qid)) return {...state.inputs[qid]};",
         "await api('POST', '/api/query', { qid, params },":
             "await api('GET', '/api/clinic-query?' + new URLSearchParams({qid, ...params}), undefined,",
-        "See it in question 4": "View goal counts in question 6",
-        "selectQuestion('Q4', false);": "selectQuestion('Q12', false);",
-        "await runQuery('Q4');": "await runQuery('Q12');",
-        "qid === 'Q4';": "['Q7','Q8','Q9','Q10','Q11','Q12','Q16','Q18'].includes(qid);",
+        "qid === 'Q4';": "['Q2','Q7','Q9','Q10','Q11'].includes(qid);",
     }
     for old, new in edits.items():
         if script.count(old) != 1:
             raise ValueError(f"Unexpected app_v2/static/app.js version near {old}")
         script = script.replace(old, new)
     return script.encode()
-
-
-def original_six(sql):
-    extra = re.search(r"^--[ \t]*Q7[ \t]*:", sql, re.MULTILINE)
-    return sql[:extra.start()] if extra else sql
 
 
 def application(base, script, select, port):
@@ -151,12 +143,20 @@ def main():
     args = parser.parse_args()
     app_dir = Path(args.app).resolve()
     sys.path.insert(0, str(app_dir))
-    from caretrack import queries, serving, web
+    from caretrack import serving, web
     from caretrack.config import load_settings
     from caretrack.db import run_select
+    from caretrack.queries import LoadedQuery
 
-    sql = Path(queries.SQL_FILE).read_text(encoding="utf-8")
-    catalog = queries.parse_queries(original_six(sql))
+    # The page replaces this menu. The base app still reads Q5 and Q6 defaults while it builds.
+    defaults = {
+        "Q5": {"cutoff_date": date(2026, 12, 7), "window_days": 30},
+        "Q6": {"alert_id": "1"},
+    }
+    catalog = {
+        qid: LoadedQuery(qid, qid, 1, "SELECT 1", "SELECT 1", "SELECT 1", (), defaults.get(qid, {}), False)
+        for qid in ("Q1", "Q2", "Q3", "Q4", "Q5", "Q6")
+    }
     base = web.make_app(args.port, args.database, catalog)
     script = extend_script((app_dir / "static/app.js").read_text(encoding="utf-8"))
     settings = load_settings(args.database)

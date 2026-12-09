@@ -1,0 +1,13 @@
+erDiagram
+    Clinician ||--o{ User : "primary for"
+    User ||--o{ CareTeamMember : has
+    Clinician ||--o{ CareTeamMember : joins
+    User ||--o{ Contact : receives
+    Clinician ||--o{ Contact : makes
+    Alert |o--o{ Contact : prompts
+    Contact |o--o| Review : precedes
+    User ||--o{ Review : receives
+    Clinician ||--o{ Review : writes
+    User ||--o{ Visit : attends
+    Clinician ||--o{ Visit : conducts
+    Visit |o--o{ UserHistory : records

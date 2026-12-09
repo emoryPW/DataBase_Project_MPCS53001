@@ -20,7 +20,7 @@
         <button type="button" id="test-conn" class="btn-quiet" aria-expanded="false" aria-controls="conn-panel">Test connection</button>
       </div>
     </div>
-    <p class="lead">Explore patient care, follow an alert through billing, or record a device reading.</p>
+    <p class="lead">Care coordinator management platform. Explore clinical questions and add new readings to the live database.</p>
     <section id="conn-panel" class="conn-panel" aria-label="Connection test" aria-live="polite" hidden></section>
   </div>
 </header>
@@ -38,19 +38,18 @@
   <nav class="tabs-nav" aria-label="Views">
     <div role="tablist" aria-label="Views" class="tabs">
       <button type="button" role="tab" id="tab-explore" aria-selected="true" aria-controls="view-explore" tabindex="0">Explore data</button>
-      <button type="button" role="tab" id="tab-add" aria-selected="false" aria-controls="view-add" tabindex="-1">Add a reading</button>
+      <button type="button" role="tab" id="tab-add" aria-selected="false" aria-controls="view-add" tabindex="-1">Add Reading</button>
     </div>
   </nav>
 
   <main id="main" tabindex="-1">
     <section id="view-explore" role="tabpanel" aria-labelledby="tab-explore" class="explore">
-      <nav class="qlist" aria-label="Questions">
-        <h2 class="qlist-title">Questions</h2>
+      <nav class="qlist" aria-label="Queries">
+        <h2 class="qlist-title">Queries</h2>
         <ol id="question-list"></ol>
       </nav>
       <section id="answer-panel" class="answer-panel" aria-labelledby="q-title">
-        <p class="qline"><span id="q-number" class="qnum"></span> <span id="q-source" class="badge"></span></p>
-        <h2 id="q-title" tabindex="-1">Loading questions…</h2>
+        <h2 id="q-title" tabindex="-1">Loading queries…</h2>
         <p id="q-what" class="what"></p>
         <form id="q-form" novalidate>
           <div id="q-inputs" class="q-inputs"></div>
@@ -63,8 +62,7 @@
 
     <section id="view-add" role="tabpanel" aria-labelledby="tab-add" class="add" hidden>
       <div class="add-head">
-        <h2>Add a reading</h2>
-        <p id="add-target" class="target">Readings are saved to <strong id="add-db">…</strong> on <span id="add-host">…</span>.</p>
+        <h2>Add Reading</h2>
       </div>
       <div class="add-grid">
         <div class="add-form">
@@ -113,11 +111,6 @@
           </form>
           <div id="save-result" aria-live="polite"></div>
         </div>
-        <section class="checks" aria-labelledby="checks-title">
-          <h3 id="checks-title">Goal check</h3>
-          <div id="gauge"></div>
-          <div id="check-messages" aria-live="polite"></div>
-        </section>
       </div>
     </section>
   </main>

@@ -261,26 +261,18 @@ CREATE TABLE `Procedure` (
   FOREIGN KEY (ClinicianID) REFERENCES Clinician (ClinicianID)
 );
 
-CREATE TABLE InsurancePlan (
-  PlanID BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
-  ProviderName VARCHAR(120) NOT NULL,
-  PlanName VARCHAR(120) NOT NULL,
-  PRIMARY KEY (PlanID),
-  UNIQUE (ProviderName, PlanName)
-);
-
 CREATE TABLE Insurance (
   InsuranceID BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
   UserID BIGINT UNSIGNED NOT NULL,
-  PlanID BIGINT UNSIGNED NOT NULL,
+  ProviderName VARCHAR(120) NOT NULL,
+  PlanName VARCHAR(120) NOT NULL,
   MemberNumber VARCHAR(60) NOT NULL,
   StartDate DATE NOT NULL,
   EndDate DATE,
   PRIMARY KEY (InsuranceID),
-  UNIQUE (UserID, PlanID, StartDate),
+  UNIQUE (UserID, ProviderName, PlanName, StartDate),
   UNIQUE (InsuranceID, UserID),
   FOREIGN KEY (UserID) REFERENCES `User` (UserID),
-  FOREIGN KEY (PlanID) REFERENCES InsurancePlan (PlanID),
   CONSTRAINT checkInsuranceDates CHECK (EndDate IS NULL OR EndDate >= StartDate)
 );
 
