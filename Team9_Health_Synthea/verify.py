@@ -1,4 +1,3 @@
-"""Run against a disposable database populated by 03_sample.sql, using the mysql CLI."""
 import argparse
 import re
 import subprocess
@@ -11,9 +10,10 @@ args = parser.parse_args()
 command = [args.mysql, "--defaults-file=" + args.defaults_file, "--batch", "--skip-column-names", args.database]
 
 def execute(sql):
-    return subprocess.run(command, input=sql, text=True, capture_output=True)
+    return subprocess.run(command, input = sql, text = True, capture_output = True)
 
-def check(label, sql, error=None):
+# Check that statement succeeds or fails with the expected SQL error
+def check(label, sql, error = None):
     result = execute("START TRANSACTION;\n" + sql + ";\nROLLBACK;")
     # On a SQL error the batch client exits. Closing the session rolls back its transaction.
     if error is None:
@@ -24,6 +24,7 @@ def check(label, sql, error=None):
         raise SystemExit(f"FAIL {label}: {result.stdout} {result.stderr}")
     print("PASS", label)
 
+# Check that a query returns one expected value
 def scalar(label, sql, expected):
     result = execute(sql)
     if result.returncode or result.stdout.strip() != expected:

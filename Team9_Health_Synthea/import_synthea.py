@@ -1,6 +1,6 @@
-"""Load the pinned seven-file Synthea release into the prepared MySQL schema."""
-import argparse
-import configparser
+# Python app for Final Project
+# Add Synthea data to database
+
 import csv
 import hashlib
 import io
@@ -12,120 +12,198 @@ from zipfile import ZipFile
 
 import mysql.connector
 
-ROOT = Path(__file__).resolve().parent
-ARCHIVE = ROOT / 'source' / 'synthea.zip'
-DIGEST = '2d96d9ea4dc099f433e648d6403a8651b5c5362c8d706ac8aeffb98ed33b5426'
-COHORT = 'Synthea-88f05356'
+ARCHIVE = Path(__file__).resolve().parent / "source" / "synthea.zip"
+DIGEST = "2d96d9ea4dc099f433e648d6403a8651b5c5362c8d706ac8aeffb98ed33b5426"
+COHORT = "Synthea-88f05356"
 
-def connect():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('database')
-    parser.add_argument('--defaults-file', required=True)
-    args = parser.parse_args()
-    config = configparser.ConfigParser(interpolation=None)
-    with open(args.defaults_file, encoding='utf-8-sig') as fp:
-        config.read_file(fp)
-    c = config['client']
-    return mysql.connector.connect(host=c['host'], port=c.getint('port'), user=c['user'],
-                                   password=c['password'], database=args.database)
-
-def instant(value):
+# Helper to read one UTC timestamp from a Synthea file
+def parse_instant(value):
     return datetime.fromisoformat(value).astimezone(timezone.utc).replace(tzinfo=None)
 
+# Helper to read the seven clinical files
 def read_source():
-    if hashlib.sha256(ARCHIVE.read_bytes()).hexdigest() != DIGEST:
-        raise ValueError('Source ZIP checksum mismatch')
+    digest = hashlib.sha256(ARCHIVE.read_bytes()).hexdigest()
+    if digest != DIGEST:
+        raise ValueError("Source ZIP checksum mismatch")
+
     with ZipFile(ARCHIVE) as archive:
         data = {}
-        for name in ('providers','patients','encounters','conditions','careplans','medications','procedures'):
-            with archive.open(name + '.csv') as raw:
-                data[name] = list(csv.DictReader(io.TextIOWrapper(raw, encoding='utf-8-sig')))
+        for name in ("providers", "patients", "encounters", "conditions", "careplans", "medications", "procedures"):
+            with archive.open(name + ".csv") as raw:
+                text = io.TextIOWrapper(raw, encoding = "utf-8-sig")
+                data[name] = list(csv.DictReader(text))
         return data
 
-def load(db, data):
-    cur = db.cursor()
-    cur.execute("SELECT GET_LOCK(CONCAT('syn:',LEFT(SHA2(DATABASE(),256),50)),30)")
-    if cur.fetchone()[0] != 1:
-        raise RuntimeError('Another load is in progress')
-    cur.execute("SELECT COUNT(*) FROM Clinician WHERE SyntheaRow IS NOT NULL")
-    if cur.fetchone()[0]:
-        raise RuntimeError('This archive has already been loaded. Use audit.py to verify it.')
+# Preprocess providers and insert into Clinician
+def insert_clinicians(cursor, providers):
+    add_clinician = ("INSERT INTO Clinician "
+                     "(SyntheaRow, SourceUUID, Name, Role, Specialty) "
+                     "VALUES (%s, %s, %s, %s, %s)")
 
-    def insert(table, columns, rows):
-        names = ['SyntheaRow', *columns.split()]
-        sql = (f"INSERT INTO `{table}` (" + ','.join('`'+n+'`' for n in names)
-               + ') VALUES (' + ','.join(['%s']*len(names)) + ')')
-        batch = []
-        for number, fields in enumerate(rows,1):
-            if fields is None:
-                continue
-            batch.append((number,*fields))
-            if len(batch) == 500:
-                cur.executemany(sql,batch)
-                batch.clear()
-        if batch:
-            cur.executemany(sql,batch)
+    for row_number, record in enumerate(providers, 1):
+        if record["SPECIALITY"] != "GENERAL PRACTICE":
+            raise ValueError("This release requires a new provider role mapping")
+        cursor.execute(add_clinician, (
+            row_number, record["Id"], record["NAME"], "primary", record["SPECIALITY"]
+        ))
 
-    def ids(table, key, primary):
-        cur.execute(f"SELECT `{key}`, `{primary}` FROM `{table}` WHERE SyntheaRow IS NOT NULL")
-        return dict(cur.fetchall())
+# Preprocess patients and insert into User
+def insert_users(cursor, patients, encounters):
+    add_user = ("INSERT INTO `User` "
+                "(SyntheaRow, SourceDataset, SourceSubject, Name, Sex, DOB, PrimaryClinicianID, PrimarySince) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)")
 
-    if any(r['SPECIALITY'] != 'GENERAL PRACTICE' for r in data['providers']):
-        raise ValueError('This release requires a new provider role mapping')
-    insert('Clinician','SourceUUID Name Role Specialty',
-           ((r['Id'],r['NAME'],'primary',r['SPECIALITY']) for r in data['providers']))
-    providers = ids('Clinician','SourceUUID','ClinicianID')
-    history = defaultdict(list)
-    encounter = {r['Id']:r for r in data['encounters']}
-    for r in data['encounters']:
-        history[r['PATIENT']].append(r)
+    cursor.execute("SELECT SourceUUID, ClinicianID FROM Clinician WHERE SyntheaRow IS NOT NULL")
+    clinicians = dict(cursor.fetchall())
 
-    def patients():
-        for r in data['patients']:
-            visits = history[r['Id']]
-            groups = defaultdict(list)
-            for v in visits:
-                groups[v['PROVIDER']].append(v['START'])
-            # Proxy for mandatory project field: most encounters, then UUID.
-            doctor = min(groups,key=lambda k:(-len(groups[k]),k))
-            yield (COHORT,r['Id'],r['FIRST']+' '+r['LAST'],r['GENDER'],r['BIRTHDATE'],
-                   providers[doctor],min(groups[doctor])[:10])
-    insert('User','SourceDataset SourceSubject Name Sex DOB PrimaryClinicianID PrimarySince',patients())
-    users = ids('User','SourceSubject','UserID')
-    insert('Visit','SourceUUID UserID ClinicianID StartsAt EndsAt Status',
-           ((r['Id'],users[r['PATIENT']],providers[r['PROVIDER']],instant(r['START']),
-             instant(r['STOP']),'completed') for r in data['encounters']))
-    visits = ids('Visit','SourceUUID','VisitID')
+    visits_by_patient = defaultdict(list)
+    for record in encounters:
+        visits_by_patient[record["PATIENT"]].append(record)
 
-    def related(name):
-        for r in data[name]:
-            v = encounter[r['ENCOUNTER']]
-            if r['PATIENT'] != v['PATIENT']:
-                raise ValueError('Source patient/encounter mismatch: '+r['ENCOUNTER'])
-            yield r, users[r['PATIENT']], visits[r['ENCOUNTER']], providers[v['PROVIDER']]
+    for row_number, record in enumerate(patients, 1):
+        groups = defaultdict(list)
+        for visit in visits_by_patient[record["Id"]]:
+            groups[visit["PROVIDER"]].append(visit["START"])
+        # The primary clinician is the provider with the most encounters.
+        doctor = min(groups, key = lambda key: (-len(groups[key]), key))
+        full_name = record["FIRST"] + " " + record["LAST"]
+        cursor.execute(add_user, (
+            row_number, COHORT, record["Id"], full_name, record["GENDER"], record["BIRTHDATE"],
+            clinicians[doctor], min(groups[doctor])[:10]
+        ))
 
-    insert('UserHistory','UserID VisitID Category Event Detail Status OnsetDate EndDate',
-           ((u,v,'condition',r['DESCRIPTION'],r['SYSTEM']+' '+r['CODE'],
-             'ended' if r['STOP'] else 'open',r['START'],r['STOP'] or None)
-            for r,u,v,_ in related('conditions')))
-    insert('TreatmentPlan','SourceUUID UserID VisitID AssignedByClinicianID Name Description StartDate EndDate Status',
-           ((r['Id'],u,v,p,r['DESCRIPTION'],r['REASONDESCRIPTION'] or None,r['START'],
-             r['STOP'] or None,'ended' if r['STOP'] else 'open') for r,u,v,p in related('careplans')))
-    def medications():
-        for n, (r,u,v,p) in enumerate(related('medications'),1):
-            if r['STOP'] and r['STOP'][:10] < r['START'][:10]:
-                cur.execute("INSERT INTO ImportException VALUES (%s,%s,%s,%s)",
-                            ('medications.csv',n,'STOP precedes START',json.dumps(r)))
-                yield None
-            else:
-                yield u,v,p,'primary',r['DESCRIPTION'],r['START'][:10],r['STOP'][:10] or None
-    insert('Prescription','UserID VisitID ClinicianID AuthorRole DrugName StartDate EndDate',medications())
-    insert('Procedure','UserID VisitID ClinicianID Name Code PerformedAt',
-           ((u,v,p,r['DESCRIPTION'],r['CODE'],instant(r['START'])) for r,u,v,p in related('procedures')))
-    db.commit()
+# Preprocess encounters and insert into Visit
+def insert_visits(cursor, encounters):
+    add_visit = ("INSERT INTO Visit "
+                 "(SyntheaRow, SourceUUID, UserID, ClinicianID, StartsAt, EndsAt, Status) "
+                 "VALUES (%s, %s, %s, %s, %s, %s, %s)")
 
-if __name__ == '__main__':
-    source = read_source()
-    with connect() as connection:
-        load(connection,source)
-    print('Committed',sum(map(len,source.values())),'CSV records from',len(source),'files.')
+    cursor.execute("SELECT SourceUUID, ClinicianID FROM Clinician WHERE SyntheaRow IS NOT NULL")
+    clinicians = dict(cursor.fetchall())
+    cursor.execute("SELECT SourceSubject, UserID FROM `User` WHERE SyntheaRow IS NOT NULL")
+    users = dict(cursor.fetchall())
+
+    for row_number, record in enumerate(encounters, 1):
+        cursor.execute(add_visit, (
+            row_number, record["Id"], users[record["PATIENT"]], clinicians[record["PROVIDER"]],
+            parse_instant(record["START"]), parse_instant(record["STOP"]), "completed"
+        ))
+
+# The encounter file is read once and reused while the child tables are loaded.
+ENCOUNTERS = {}
+
+# Attach each source row to the patient, visit, and clinician already inserted
+def prepare_related(cursor, records):
+    cursor.execute("SELECT SourceSubject, UserID FROM `User` WHERE SyntheaRow IS NOT NULL")
+    users = dict(cursor.fetchall())
+    cursor.execute("SELECT SourceUUID, VisitID FROM Visit WHERE SyntheaRow IS NOT NULL")
+    visits = dict(cursor.fetchall())
+    cursor.execute("SELECT SourceUUID, ClinicianID FROM Clinician WHERE SyntheaRow IS NOT NULL")
+    clinicians = dict(cursor.fetchall())
+
+    prepared = []
+    for record in records:
+        visit = ENCOUNTERS[record["ENCOUNTER"]]
+        if record["PATIENT"] != visit["PATIENT"]:
+            raise ValueError("Source patient/encounter mismatch: " + record["ENCOUNTER"])
+        prepared.append((
+            record,
+            users[record["PATIENT"]],
+            visits[record["ENCOUNTER"]],
+            clinicians[visit["PROVIDER"]]
+        ))
+    return prepared
+
+# Preprocess conditions and insert into UserHistory
+def insert_history(cursor, conditions):
+    add_history = ("INSERT INTO UserHistory "
+                   "(SyntheaRow, UserID, VisitID, Category, Event, Detail, Status, OnsetDate, EndDate) "
+                   "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)")
+
+    for row_number, (record, user_id, visit_id, clinician_id) in enumerate(prepare_related(cursor, conditions), 1):
+        status = "ended" if record["STOP"] else "open"
+        end_date = record["STOP"] or None
+        detail = record["SYSTEM"] + " " + record["CODE"]
+        cursor.execute(add_history, (
+            row_number, user_id, visit_id, "condition", record["DESCRIPTION"], detail,
+            status, record["START"], end_date
+        ))
+
+# Preprocess care plans and insert into TreatmentPlan
+def insert_plans(cursor, careplans):
+    add_plan = ("INSERT INTO TreatmentPlan "
+                "(SyntheaRow, SourceUUID, UserID, VisitID, AssignedByClinicianID, Name, Description, StartDate, EndDate, Status) "
+                "VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)")
+
+    for row_number, (record, user_id, visit_id, clinician_id) in enumerate(prepare_related(cursor, careplans), 1):
+        status = "ended" if record["STOP"] else "open"
+        description = record["REASONDESCRIPTION"] or None
+        end_date = record["STOP"] or None
+        cursor.execute(add_plan, (
+            row_number, record["Id"], user_id, visit_id, clinician_id, record["DESCRIPTION"],
+            description, record["START"], end_date, status
+        ))
+
+# Preprocess medications and insert into Prescription
+def insert_prescriptions(cursor, medications):
+    add_prescription = ("INSERT INTO Prescription "
+                        "(SyntheaRow, UserID, VisitID, ClinicianID, AuthorRole, DrugName, StartDate, EndDate) "
+                        "VALUES (%s, %s, %s, %s, %s, %s, %s, %s)")
+    add_exception = ("INSERT INTO ImportException "
+                     "(SourceFile, SourceRow, Reason, RawRecord) "
+                     "VALUES (%s, %s, %s, %s)")
+
+    for row_number, (record, user_id, visit_id, clinician_id) in enumerate(prepare_related(cursor, medications), 1):
+        if record["STOP"] and record["STOP"][:10] < record["START"][:10]:
+            cursor.execute(add_exception, (
+                "medications.csv", row_number, "STOP precedes START", json.dumps(record)
+            ))
+            continue
+        end_date = record["STOP"][:10] or None
+        cursor.execute(add_prescription, (
+            row_number, user_id, visit_id, clinician_id, "primary", record["DESCRIPTION"],
+            record["START"][:10], end_date
+        ))
+
+# Preprocess procedures and insert into Procedure
+def insert_procedures(cursor, procedures):
+    add_procedure = ("INSERT INTO `Procedure` "
+                     "(SyntheaRow, UserID, VisitID, ClinicianID, Name, Code, PerformedAt) "
+                     "VALUES (%s, %s, %s, %s, %s, %s, %s)")
+
+    for row_number, (record, user_id, visit_id, clinician_id) in enumerate(prepare_related(cursor, procedures), 1):
+        cursor.execute(add_procedure, (
+            row_number, user_id, visit_id, clinician_id, record["DESCRIPTION"],
+            record["CODE"], parse_instant(record["START"])
+        ))
+
+# Connect to db
+if __name__ == "__main__":
+    connection = mysql.connector.connect(user = "root",
+                                  password = "",
+                                  host = "127.0.0.1",
+                                  database = "health_synthea")
+    cursor = connection.cursor()
+
+    try:
+        cursor.execute("SELECT COUNT(*) FROM Clinician WHERE SyntheaRow IS NOT NULL")
+        if cursor.fetchone()[0]:
+            print("Synthea rows are already loaded.")
+        else:
+            source = read_source()
+            ENCOUNTERS.update({record["Id"]: record for record in source["encounters"]})
+            insert_clinicians(cursor, source["providers"])
+            insert_users(cursor, source["patients"], source["encounters"])
+            insert_visits(cursor, source["encounters"])
+            insert_history(cursor, source["conditions"])
+            insert_plans(cursor, source["careplans"])
+            insert_prescriptions(cursor, source["medications"])
+            insert_procedures(cursor, source["procedures"])
+            connection.commit()
+            print("Committed", sum(len(rows) for rows in source.values()), "CSV records from", len(source), "files.")
+    except Exception:
+        connection.rollback()
+        raise
+    finally:
+        cursor.close()
+        connection.close()
