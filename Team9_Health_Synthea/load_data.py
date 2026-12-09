@@ -1,5 +1,6 @@
 # Python app for Final Project
 # Run after 01_schema.sql, 02_integrity.sql, 05_exceptions.sql, and import_synthea.py
+# Prepare and insert records into database
 
 import csv
 import datetime

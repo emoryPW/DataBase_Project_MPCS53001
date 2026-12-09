@@ -1,5 +1,5 @@
 # Python app for Final Project
-# Add Synthea data to database
+# Import Synthea data
 
 import csv
 import hashlib
